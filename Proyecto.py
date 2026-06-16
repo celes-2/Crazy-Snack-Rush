@@ -1,6 +1,5 @@
 import pygame
 import random
-import os
 import sys
 import time
 from pathlib import Path
@@ -141,6 +140,8 @@ class Receta:
 
     def comparar_receta(self, ingredientes_entregados):
         claves_entregadas = sorted(ingrediente.clave_actual() for ingrediente in ingredientes_entregados)
+        print("Esperado:", self.claves_requeridas())
+        print("Entregado:", claves_entregadas)
         return claves_entregadas == self.claves_requeridas()
 
 
@@ -202,6 +203,8 @@ class Estacion:
                 return f"{self.nombre}: {self.ingrediente_procesando.nombre} esta listo, pero {chef.nombre} tiene las manos ocupadas."
             chef.ingrediente = self.ingrediente_procesando
             self.ingrediente_procesando = None
+            chef.ingrediente.inicio_preparacion = None   # detener el temporizador
+
             return f"{chef.nombre} recogio {chef.ingrediente.nombre} listo."
 
         ingrediente = chef.ingrediente
@@ -370,6 +373,10 @@ class Cocina:
         if not self.bandeja:
             return "La bandeja esta vacia."
         
+        print("Bandeja:")
+        for i in self.bandeja:
+            print(i.nombre, i.estado)
+        
         for receta in list(self.ordenes):
             if receta.comparar_receta(self.bandeja):
                 self.ordenes.remove(receta)
@@ -419,6 +426,13 @@ class JuegoPygame:
             self.fondo_menu = pygame.transform.smoothscale(imagen, (ANCHO, ALTO))
         else:
             self.fondo_menu = None
+
+        ruta_fin = RUTA_BASE / "assets/fondo5.png"
+        if ruta_fin.exists():
+            imagen = pygame.image.load(str(ruta_fin)).convert()
+            self.fondo_fin = pygame.transform.smoothscale(imagen, (ANCHO, ALTO))
+        else:
+            self.fondo_fin = None
 
 
     def dibujar_inicio(self):
@@ -696,7 +710,10 @@ class JuegoPygame:
         texto(self.pantalla, self.fuente, "Accion rojo: Enter o Ctrl derecho", x0 + 20, ALTO - 42)
 
     def dibujar_fin(self):
-        self.pantalla.fill((34, 38, 44))
+        if self.fondo_fin:
+            self.pantalla.blit(self.fondo_fin, (0, 0))
+        else:
+            self.pantalla.fill((34, 38, 44))
         texto(self.pantalla, self.fuente_grande, "Partida terminada", 70, 120, COLOR_BLANCO)
         texto(self.pantalla, self.fuente_grande, f"Puntaje final: {self.cocina.puntos}", 70, 180, (245, 220, 120))
         texto(self.pantalla, self.fuente_mediana, "Presiona ESPACIO para volver al menu o ESC para salir.", 70, 260, COLOR_BLANCO)
@@ -795,9 +812,9 @@ def niveles():
     pizza_queso = Receta("Pizza de queso", [masa, queso])
     pizza_jamon = Receta("Pizza de jamon y queso", [masa, queso, jamon])
 
-    pan = PanBase("pan de burger", "base", "Tabla", 2, color=(218, 162, 86))
-    carne = Proteina("carne de cangreburger", "proteina", "Cocina", 4, 9, color=(121, 71, 50))
-    lechuga = VegetalFruta("lechuga marina", "vegetal/fruta", "Tabla", 2, color=(84, 188, 96))
+    pan = PanBase("pan", "base", "Tabla", 2, color=(218, 162, 86))
+    carne = Proteina("carne", "proteina", "Cocina", 4, 9, color=(121, 71, 50))
+    lechuga = VegetalFruta("lechuga", "vegetal/fruta", "Tabla", 2, color=(84, 188, 96))
     papa = VegetalFruta("papas coral", "vegetal/fruta", "Freidora", 3, color=(238, 190, 88))
     kelp = VegetalFruta("kelp", "vegetal/fruta", "Tabla", 2, color=(42, 150, 98))
     hielo = VegetalFruta("hielo", "vegetal/fruta", None, color=(166, 225, 245))
